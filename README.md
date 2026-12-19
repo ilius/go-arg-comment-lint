@@ -85,12 +85,14 @@ Calls to the built-in `make` function are left unchanged.
 
 Calls to standard-library variadic functions (`...`) are left unchanged, including logging, printing, formatting, scanning, and similar APIs such as:
 
-- `log/slog.Debug`, `Info`, `Warn`, `Error` and other variadic stdlib functions
-- `log.Print*`, `log.Fatal*`, `log.Panic*`
-- `fmt.Print*`, `fmt.Sprint*`, `fmt.Fprint*`, `fmt.Scan*`, `fmt.Errorf`
-- other stdlib variadic functions such as `errors.Join`, `slices.Concat`, `path.Join`, `os/exec.Command`
+- `log/slog.Debug`, `log/slog.Info`, `log/slog.Warn`, `log/slog.Error`, `log/slog.DebugContext`, `log/slog.InfoContext`, `log/slog.WarnContext`, `log/slog.ErrorContext`, `log/slog.Log`, `log/slog.LogAttrs`, and methods on `*log/slog.Logger`
+- `log.Print`, `log.Printf`, `log.Println`, `log.Fatal`, `log.Fatalf`, `log.Fatalln`, `log.Panic`, `log.Panicf`, `log.Panicln`, and methods on `*log.Logger`
+- `fmt.Print`, `fmt.Printf`, `fmt.Println`, `fmt.Sprint`, `fmt.Sprintf`, `fmt.Sprintln`, `fmt.Fprint`, `fmt.Fprintf`, `fmt.Fprintln`, `fmt.Scan`, `fmt.Scanf`, `fmt.Scanln`, `fmt.Fscan`, `fmt.Fscanf`, `fmt.Fscanln`, `fmt.Sscan`, `fmt.Sscanf`, `fmt.Sscanln`, `fmt.Append`, `fmt.Appendf`, `fmt.Appendln`, `fmt.Errorf`
+- other stdlib variadic functions such as `errors.Join`, `slices.Concat`, `path.Join`, `os/exec.Command`, `os/exec.CommandContext`
 
-Calls to the following standard-library functions are also left unchanged:
+The complete explicit list is maintained in `skippedFuncs` in `main.go`.
+
+The following standard-library functions are also left unchanged:
 
 - `strings.SplitN`
 - `strings.ReplaceAll`

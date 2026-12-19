@@ -1,0 +1,107 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func resetIgnoredArgNames(t *testing.T) {
+	t.Helper()
+	old := ignoredArgNames
+	ignoredArgNames = map[string]bool{}
+	t.Cleanup(func() {
+		ignoredArgNames = old
+	})
+}
+
+func TestLoadIgnoredArgNames(t *testing.T) {
+	t.Run("all aliases", func(t *testing.T) {
+		resetIgnoredArgNames(t)
+		dir := t.TempDir()
+		if err := os.WriteFile(
+			filepath.Join(dir, "pyproject.toml"),
+			[]byte(`[tool.go-arg-comment-lint]
+ignore-args = ["ctx", ""]
+skip-args = ["opts"]
+ignore_args = ["cfg"]
+skip_args = ["logger"]
+`),
+			0o644,
+		); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(dir)
+		if err := loadIgnoredArgNames(); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range []string{"ctx", "opts", "cfg", "logger"} {
+			if !ignoredArgNames[name] {
+				t.Errorf("expected %q to be ignored", name)
+			}
+		}
+		if len(ignoredArgNames) != 4 {
+			t.Errorf("expected 4 ignored names, got %v", ignoredArgNames)
+		}
+	})
+
+	t.Run("parent directory", func(t *testing.T) {
+		resetIgnoredArgNames(t)
+		root := t.TempDir()
+		if err := os.WriteFile(
+			filepath.Join(root, "pyproject.toml"),
+			[]byte(`[tool.go-arg-comment-lint]
+ignore-args = ["parent"]
+`),
+			0o644,
+		); err != nil {
+			t.Fatal(err)
+		}
+		child := filepath.Join(root, "a", "b")
+		if err := os.MkdirAll(child, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(child)
+		if err := loadIgnoredArgNames(); err != nil {
+			t.Fatal(err)
+		}
+		if !ignoredArgNames["parent"] {
+			t.Errorf("expected parent ignore-args to be loaded, got %v", ignoredArgNames)
+		}
+	})
+
+	t.Run("no section", func(t *testing.T) {
+		resetIgnoredArgNames(t)
+		dir := t.TempDir()
+		if err := os.WriteFile(
+			filepath.Join(dir, "pyproject.toml"),
+			[]byte("[project]\nname = \"test\"\n"),
+			0o644,
+		); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(dir)
+		if err := loadIgnoredArgNames(); err != nil {
+			t.Fatal(err)
+		}
+		if len(ignoredArgNames) != 0 {
+			t.Errorf("expected no ignored names, got %v", ignoredArgNames)
+		}
+	})
+
+	t.Run("invalid toml", func(t *testing.T) {
+		resetIgnoredArgNames(t)
+		dir := t.TempDir()
+		if err := os.WriteFile(
+			filepath.Join(dir, "pyproject.toml"),
+			[]byte("[tool.go-arg-comment-lint\nignore-args = [\"ctx\"]\n"),
+			0o644,
+		); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(dir)
+		if err := loadIgnoredArgNames(); err == nil {
+			t.Fatal("expected error for invalid TOML")
+		}
+	})
+}
