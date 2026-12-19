@@ -237,12 +237,13 @@ func processFile(lf *loadedFile) ([]byte, bool, error) {
 		if matched && shouldSkipCall(lf.info, astCalls[i]) {
 			continue
 		}
-		var names []string
+		var names, argTexts []string
 		if matched {
 			names = argNames(lf.info, astCalls[i], len(call.Args))
+			argTexts = argSources(astCalls[i], lf.fset, src)
 			reassociateComments(call, astCalls[i], lf.fset, src, comments)
 		}
-		rewriteCall(call, names)
+		rewriteCall(call, names, argTexts)
 	}
 
 	var buf bytes.Buffer
@@ -323,6 +324,19 @@ func argNames(info *types.Info, call *ast.CallExpr, nargs int) []string {
 	return names
 }
 
+func argSources(call *ast.CallExpr, fset *token.FileSet, src []byte) []string {
+	texts := make([]string, len(call.Args))
+	for i, arg := range call.Args {
+		start := fset.Position(arg.Pos()).Offset
+		end := fset.Position(arg.End()).Offset
+		if start < 0 || end < 0 || start > len(src) || end > len(src) || start > end {
+			continue
+		}
+		texts[i] = string(src[start:end])
+	}
+	return texts
+}
+
 type sourceComment struct {
 	start int
 	end   int
@@ -395,7 +409,26 @@ func removeDecoration(decs *dst.Decorations, text string) bool {
 	return false
 }
 
-func rewriteCall(call *dst.CallExpr, names []string) {
+func rewriteCall(call *dst.CallExpr, names, argTexts []string) {
+	needComment := make([]bool, len(call.Args))
+	anyComment := false
+	for i := range call.Args {
+		if i >= len(names) || names[i] == "" {
+			continue
+		}
+		name := names[i]
+		if i < len(argTexts) && strings.Contains(strings.ToLower(argTexts[i]), strings.ToLower(name)) {
+			continue
+		}
+		if hasArgName(call.Args[i].Decorations(), name) {
+			continue
+		}
+		needComment[i] = true
+		anyComment = true
+	}
+	if !anyComment {
+		return
+	}
 	for i, arg := range call.Args {
 		decs := arg.Decorations()
 		if decs.Before == dst.None {
@@ -404,14 +437,9 @@ func rewriteCall(call *dst.CallExpr, names []string) {
 		if decs.After == dst.None {
 			decs.After = dst.NewLine
 		}
-		if i >= len(names) || names[i] == "" {
-			continue
+		if needComment[i] {
+			addArgComment(decs, names[i])
 		}
-		name := names[i]
-		if hasArgName(decs, name) {
-			continue
-		}
-		addArgComment(decs, name)
 	}
 }
 
@@ -443,8 +471,8 @@ func containsIdent(s, name string) bool {
 	if name == "" {
 		return false
 	}
-	sr := []rune(s)
-	nr := []rune(name)
+	sr := []rune(strings.ToLower(s))
+	nr := []rune(strings.ToLower(name))
 	for i := 0; i+len(nr) <= len(sr); i++ {
 		if string(sr[i:i+len(nr)]) != name {
 			continue
