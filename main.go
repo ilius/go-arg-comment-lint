@@ -342,8 +342,20 @@ func shouldSkipCall(info *types.Info, call *ast.CallExpr) bool {
 	if !ok || fn.Pkg() == nil {
 		return false
 	}
+	if skippedFuncs[fn.Pkg().Path()+"."+fn.Name()] {
+		return true
+	}
 	sig, ok := fn.Type().(*types.Signature)
 	return ok && sig.Variadic() && isStdlib(fn.Pkg().Path())
+}
+
+var skippedFuncs = map[string]bool{
+	"strings.SplitN":      true,
+	"strings.ReplaceAll":  true,
+	"strconv.ParseUint":   true,
+	"strconv.ParseInt":    true,
+	"strconv.FormatFloat": true,
+	"os.WriteFile":        true,
 }
 
 var stdlibCache = map[string]bool{}

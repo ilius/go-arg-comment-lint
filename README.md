@@ -90,4 +90,13 @@ Calls to standard-library variadic functions (`...`) are left unchanged, includi
 - `fmt.Print*`, `fmt.Sprint*`, `fmt.Fprint*`, `fmt.Scan*`, `fmt.Errorf`
 - other stdlib variadic functions such as `errors.Join`, `slices.Concat`, `path.Join`, `os/exec.Command`
 
+Calls to the following standard-library functions are also left unchanged:
+
+- `strings.SplitN`
+- `strings.ReplaceAll`
+- `strconv.ParseUint`
+- `strconv.ParseInt`
+- `strconv.FormatFloat`
+- `os.WriteFile`
+
 Nested calls inside an excluded call are still processed when they themselves have 3 or more arguments.
