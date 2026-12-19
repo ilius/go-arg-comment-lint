@@ -75,13 +75,14 @@ A list of parameter names to skip can be read from `.arg-comment-lint.toml` (sea
 in the current directory and its parents):
 
 ```toml
-ignore-args = ["ctx", "opts"]
+skip-args = ["ctx", "opts"]
+skip-funcs = ["skipFunc", "method", "closure"]
 enable-args-in-value = true
 enable-func-values = false
 enable-funcs = ["strings.SplitN", "os.WriteFile"]
 ```
 
-`skip-args` is accepted as an alias for `ignore-args`.
+`skip-funcs` skips processing calls to functions with the given names. The name may refer to a package-level function, a method, or a variable holding a closure. Qualified names such as `pkg.Func` are also accepted.
 
 `enable-args-in-value` enables skipping the comment when an argument's source text contains the parameter name. It is enabled by default and can be disabled with the `-enable-args-in-value=false` flag.
 

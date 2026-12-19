@@ -24,6 +24,15 @@ func resetEnabledFuncs(t *testing.T) {
 	})
 }
 
+func resetSkippedArgFuncs(t *testing.T) {
+	t.Helper()
+	old := skippedArgFuncs
+	skippedArgFuncs = map[string]bool{}
+	t.Cleanup(func() {
+		skippedArgFuncs = old
+	})
+}
+
 func resetEnableArgsInValue(t *testing.T) {
 	t.Helper()
 	old := enableArgsInValue
@@ -34,15 +43,13 @@ func resetEnableArgsInValue(t *testing.T) {
 }
 
 func TestLoadIgnoredArgNames(t *testing.T) {
-	t.Run("all aliases", func(t *testing.T) {
+	t.Run("keys", func(t *testing.T) {
 		resetIgnoredArgNames(t)
 		dir := t.TempDir()
 		if err := os.WriteFile(
 			filepath.Join(dir, ".arg-comment-lint.toml"),
-			[]byte(`ignore-args = ["ctx", ""]
-skip-args = ["opts"]
-ignore_args = ["cfg"]
-skip_args = ["logger"]
+			[]byte(`skip-args = ["ctx", ""]
+skip_args = ["opts"]
 `),
 			0o644,
 		); err != nil {
@@ -52,13 +59,13 @@ skip_args = ["logger"]
 		if err := loadIgnoredArgNames(); err != nil {
 			t.Fatal(err)
 		}
-		for _, name := range []string{"ctx", "opts", "cfg", "logger"} {
+		for _, name := range []string{"ctx", "opts"} {
 			if !ignoredArgNames[name] {
 				t.Errorf("expected %q to be ignored", name)
 			}
 		}
-		if len(ignoredArgNames) != 4 {
-			t.Errorf("expected 4 ignored names, got %v", ignoredArgNames)
+		if len(ignoredArgNames) != 2 {
+			t.Errorf("expected 2 ignored names, got %v", ignoredArgNames)
 		}
 	})
 
@@ -67,7 +74,7 @@ skip_args = ["logger"]
 		root := t.TempDir()
 		if err := os.WriteFile(
 			filepath.Join(root, ".arg-comment-lint.toml"),
-			[]byte(`ignore-args = ["parent"]
+			[]byte(`skip-args = ["parent"]
 `),
 			0o644,
 		); err != nil {
@@ -82,7 +89,7 @@ skip_args = ["logger"]
 			t.Fatal(err)
 		}
 		if !ignoredArgNames["parent"] {
-			t.Errorf("expected parent ignore-args to be loaded, got %v", ignoredArgNames)
+			t.Errorf("expected parent skip-args to be loaded, got %v", ignoredArgNames)
 		}
 	})
 
@@ -110,7 +117,7 @@ skip_args = ["logger"]
 		dir := t.TempDir()
 		if err := os.WriteFile(
 			filepath.Join(dir, ".arg-comment-lint.toml"),
-			[]byte("[\nignore-args = [\"ctx\"]\n"),
+			[]byte("[\nskip-args = [\"ctx\"]\n"),
 			0o644,
 		); err != nil {
 			t.Fatal(err)
@@ -118,6 +125,32 @@ skip_args = ["logger"]
 		t.Chdir(dir)
 		if err := loadIgnoredArgNames(); err == nil {
 			t.Fatal("expected error for invalid TOML")
+		}
+	})
+
+	t.Run("skip funcs", func(t *testing.T) {
+		resetSkippedArgFuncs(t)
+		dir := t.TempDir()
+		if err := os.WriteFile(
+			filepath.Join(dir, ".arg-comment-lint.toml"),
+			[]byte(`skip-funcs = ["foo", ""]
+skip_funcs = ["bar"]
+`),
+			0o644,
+		); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(dir)
+		if err := loadIgnoredArgNames(); err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range []string{"foo", "bar"} {
+			if !skippedArgFuncs[name] {
+				t.Errorf("expected %q to be skipped", name)
+			}
+		}
+		if len(skippedArgFuncs) != 2 {
+			t.Errorf("expected 2 skipped funcs, got %v", skippedArgFuncs)
 		}
 	})
 

@@ -15,11 +15,14 @@ var enableFuncValues = false
 
 var enabledFuncs = map[string]bool{}
 
+var skippedArgFuncs = map[string]bool{}
+
 type config struct {
-	IgnoreArgs  []string `toml:"ignore-args"`
-	SkipArgs    []string `toml:"skip-args"`
-	IgnoreArgs2 []string `toml:"ignore_args"`
-	SkipArgs2   []string `toml:"skip_args"`
+	SkipArgs  []string `toml:"skip-args"`
+	SkipArgs2 []string `toml:"skip_args"`
+
+	SkipFuncs  []string `toml:"skip-funcs"`
+	SkipFuncs2 []string `toml:"skip_funcs"`
 
 	EnableArgsInValue     bool `toml:"enable-args-in-value"`
 	EnableArgsInValue2    bool `toml:"enable_args_in_value"`
@@ -68,10 +71,17 @@ func loadIgnoredArgNames() error {
 			if _, err := toml.DecodeFile(path, &c); err != nil {
 				return err
 			}
-			for _, names := range [][]string{c.IgnoreArgs, c.SkipArgs, c.IgnoreArgs2, c.SkipArgs2} {
+			for _, names := range [][]string{c.SkipArgs, c.SkipArgs2} {
 				for _, name := range names {
 					if name != "" {
 						ignoredArgNames[name] = true
+					}
+				}
+			}
+			for _, names := range [][]string{c.SkipFuncs, c.SkipFuncs2} {
+				for _, name := range names {
+					if name != "" {
+						skippedArgFuncs[name] = true
 					}
 				}
 			}

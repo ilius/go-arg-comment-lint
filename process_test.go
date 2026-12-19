@@ -472,6 +472,34 @@ func TestProcessFileMissingPackage(t *testing.T) {
 	}
 }
 
+func TestProcessFileSkippedArgFuncs(t *testing.T) {
+	resetSkippedArgFuncs(t)
+	skippedArgFuncs["skipFunc"] = true
+	skippedArgFuncs["method"] = true
+	skippedArgFuncs["closure"] = true
+
+	src := `package main
+
+type T struct{}
+
+func (T) method(a, b, c int) {}
+
+func skipFunc(a, b, c int) {}
+
+func main() {
+	skipFunc(1, 2, 3)
+	var t T
+	t.method(1, 2, 3)
+	closure := func(a, b, c int) {}
+	closure(1, 2, 3)
+}
+`
+	got, changed := processInline(t, src)
+	if changed {
+		t.Errorf("expected source to be unchanged, got:\n%s", got)
+	}
+}
+
 func TestProcessFileInlineFuncValues(t *testing.T) {
 	src := `package main
 

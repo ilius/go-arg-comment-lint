@@ -85,6 +85,9 @@ func processFile(lf *loadedFile) ([]byte, bool, error) {
 }
 
 func shouldSkipCall(info *types.Info, call *ast.CallExpr) bool {
+	if shouldSkipArgsForFunc(info, call) {
+		return true
+	}
 	if info == nil {
 		return false
 	}
@@ -112,6 +115,66 @@ func shouldSkipCall(info *types.Info, call *ast.CallExpr) bool {
 	}
 	key := funcKey(fn)
 	return skippedFuncs[key] && !enabledFuncs[key]
+}
+
+func shouldSkipArgsForFunc(info *types.Info, call *ast.CallExpr) bool {
+	if len(skippedArgFuncs) == 0 {
+		return false
+	}
+	if name := calleeName(call.Fun); name != "" && skippedArgFuncs[name] {
+		return true
+	}
+	if info == nil {
+		return false
+	}
+	var obj types.Object
+	switch fun := unwrapCallee(call.Fun).(type) {
+	case *ast.Ident:
+		obj = info.Uses[fun]
+	case *ast.SelectorExpr:
+		obj = info.Uses[fun.Sel]
+		if obj == nil {
+			if sel := info.Selections[fun]; sel != nil {
+				obj = sel.Obj()
+			}
+		}
+	}
+	switch o := obj.(type) {
+	case *types.Builtin:
+		return skippedArgFuncs[o.Name()]
+	case *types.Func:
+		if o.Pkg() == nil {
+			return false
+		}
+		return skippedArgFuncs[funcKey(o)] ||
+			skippedArgFuncs[o.Pkg().Name()+"."+o.Name()]
+	}
+	return false
+}
+
+func calleeName(expr ast.Expr) string {
+	switch fun := unwrapCallee(expr).(type) {
+	case *ast.Ident:
+		return fun.Name
+	case *ast.SelectorExpr:
+		return fun.Sel.Name
+	}
+	return ""
+}
+
+func unwrapCallee(expr ast.Expr) ast.Expr {
+	for {
+		switch e := expr.(type) {
+		case *ast.ParenExpr:
+			expr = e.X
+		case *ast.IndexExpr:
+			expr = e.X
+		case *ast.IndexListExpr:
+			expr = e.X
+		default:
+			return expr
+		}
+	}
 }
 
 func funcKey(fn *types.Func) string {
