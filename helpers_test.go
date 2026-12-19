@@ -27,6 +27,9 @@ func TestContainsIdent(t *testing.T) {
 		{"// alphabeta", "alpha", false},
 		{"", "alpha", false},
 		{"// alpha", "", false},
+		{"// hue", "h", true},
+		{"// saturation", "s", true},
+		{"// beta", "a", false},
 		{"// α beta", "α", true},
 	}
 	for _, tt := range tests {

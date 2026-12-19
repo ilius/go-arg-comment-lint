@@ -164,6 +164,9 @@ func containsIdent(s, name string) bool {
 			continue
 		}
 		if i+len(nr) < len(sr) && isIdentChar(sr[i+len(nr)]) {
+			if len(nr) == 1 {
+				return true
+			}
 			continue
 		}
 		return true
