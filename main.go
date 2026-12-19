@@ -21,6 +21,10 @@ import (
 
 var ignoredArgNames = map[string]bool{}
 
+var enableArgsInValue bool
+
+var enabledFuncs = map[string]bool{}
+
 type pyprojectConfig struct {
 	Tool struct {
 		GoArgCommentLint struct {
@@ -28,6 +32,27 @@ type pyprojectConfig struct {
 			SkipArgs    []string `toml:"skip-args"`
 			IgnoreArgs2 []string `toml:"ignore_args"`
 			SkipArgs2   []string `toml:"skip_args"`
+
+			EnableArgsInValue     bool `toml:"enable-args-in-value"`
+			EnableArgsInValue2    bool `toml:"enable_args_in_value"`
+			ArgsInValue           bool `toml:"args-in-value"`
+			ArgsInValue2          bool `toml:"args_in_value"`
+			SkipArgsInValue       bool `toml:"skip-args-in-value"`
+			SkipArgsInValue2      bool `toml:"skip_args_in_value"`
+			EnableSkipArgsInValue bool `toml:"enable-skip-args-in-value"`
+			EnableArgInValue      bool `toml:"enable-arg-in-value"`
+			EnableArgInValue2     bool `toml:"enable_arg_in_value"`
+			ArgInValue            bool `toml:"arg-in-value"`
+			ArgInValue2           bool `toml:"arg_in_value"`
+
+			EnableFuncs         []string `toml:"enable-funcs"`
+			EnableFuncs2        []string `toml:"enable_funcs"`
+			EnableFunctions     []string `toml:"enable-functions"`
+			EnableFunctions2    []string `toml:"enable_functions"`
+			EnableSkippedFuncs  []string `toml:"enable-skipped-funcs"`
+			EnableSkippedFuncs2 []string `toml:"enable_skipped_funcs"`
+			EnableStdfuncs      []string `toml:"enable-std-funcs"`
+			EnableStdfuncs2     []string `toml:"enable_std_funcs"`
 		} `toml:"go-arg-comment-lint"`
 	} `toml:"tool"`
 }
@@ -49,6 +74,26 @@ func loadIgnoredArgNames() error {
 				for _, name := range names {
 					if name != "" {
 						ignoredArgNames[name] = true
+					}
+				}
+			}
+			if c.EnableArgsInValue || c.EnableArgsInValue2 ||
+				c.ArgsInValue || c.ArgsInValue2 ||
+				c.SkipArgsInValue || c.SkipArgsInValue2 ||
+				c.EnableSkipArgsInValue ||
+				c.EnableArgInValue || c.EnableArgInValue2 ||
+				c.ArgInValue || c.ArgInValue2 {
+				enableArgsInValue = true
+			}
+			for _, funcs := range [][]string{
+				c.EnableFuncs, c.EnableFuncs2,
+				c.EnableFunctions, c.EnableFunctions2,
+				c.EnableSkippedFuncs, c.EnableSkippedFuncs2,
+				c.EnableStdfuncs, c.EnableStdfuncs2,
+			} {
+				for _, name := range funcs {
+					if name != "" {
+						enabledFuncs[name] = true
 					}
 				}
 			}
@@ -77,6 +122,29 @@ func main() {
 		false, // value
 		"write result back to source file instead of printing to stdout", // usage
 	)
+	enableArgsInValueFlag := flag.Bool(
+		"enable-args-in-value",
+		false,
+		"skip adding a comment when the argument's source text already contains the parameter name",
+	)
+	flag.BoolVar(
+		enableArgsInValueFlag,
+		"skip-args-in-value",
+		false,
+		"alias for -enable-args-in-value",
+	)
+	flag.BoolVar(
+		enableArgsInValueFlag,
+		"args-in-value",
+		false,
+		"alias for -enable-args-in-value",
+	)
+	flag.BoolVar(
+		enableArgsInValueFlag,
+		"arg-in-value",
+		false,
+		"alias for -enable-args-in-value",
+	)
 	flag.Usage = func() {
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags] [file.go | package | dir]...\n", os.Args[0])
 		flag.PrintDefaults()
@@ -86,6 +154,9 @@ func main() {
 	if err := loadIgnoredArgNames(); err != nil {
 		fmt.Fprintf(os.Stderr, "%s: %v\n", os.Args[0], err)
 		os.Exit(1)
+	}
+	if *enableArgsInValueFlag {
+		enableArgsInValue = true
 	}
 
 	args := flag.Args()
@@ -338,13 +409,15 @@ func shouldSkipCall(info *types.Info, call *ast.CallExpr) bool {
 		return false
 	}
 	if builtin, ok := obj.(*types.Builtin); ok {
-		return skippedFuncs[builtin.Name()]
+		name := builtin.Name()
+		return skippedFuncs[name] && !enabledFuncs[name]
 	}
 	fn, ok := obj.(*types.Func)
 	if !ok || fn.Pkg() == nil {
 		return false
 	}
-	return skippedFuncs[funcKey(fn)]
+	key := funcKey(fn)
+	return skippedFuncs[key] && !enabledFuncs[key]
 }
 
 func funcKey(fn *types.Func) string {
@@ -648,7 +721,8 @@ func rewriteCall(call *dst.CallExpr, names, argTexts []string) {
 		if ignoredArgNames[name] {
 			continue
 		}
-		if i < len(argTexts) && strings.Contains(strings.ToLower(argTexts[i]), strings.ToLower(name)) {
+		if enableArgsInValue && i < len(argTexts) &&
+			strings.Contains(strings.ToLower(argTexts[i]), strings.ToLower(name)) {
 			continue
 		}
 		if hasArgName(call.Args[i].Decorations(), name) {

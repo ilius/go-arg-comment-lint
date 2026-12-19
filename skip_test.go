@@ -66,6 +66,52 @@ func checkSkippedSource(t *testing.T, src string, expected []string) {
 	}
 }
 
+func TestEnabledFuncs(t *testing.T) {
+	resetEnabledFuncs(t)
+	enabledFuncs["strings.SplitN"] = true
+	enabledFuncs["fmt.Println"] = true
+
+	src := `package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	strings.SplitN("a", "b", 2)
+	fmt.Println(1, 2, 3)
+}
+`
+	got, changed := processInline(t, src)
+	if !changed {
+		t.Fatal("expected source to change")
+	}
+	want := `package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func main() {
+	strings.SplitN(
+		"a", // s
+		"b", // sep
+		2,   // n
+	)
+	fmt.Println(
+		1, // a
+		2, // a
+		3, // a
+	)
+}
+`
+	if got != want {
+		t.Errorf("unexpected output:\n--- got ---\n%s--- want ---\n%s", got, want)
+	}
+}
+
 func callKeys(t *testing.T, lf *loadedFile) map[string]bool {
 	t.Helper()
 	keys := map[string]bool{}

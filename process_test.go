@@ -151,19 +151,19 @@ func getFooName() int { return 2 }
 
 func main() {
 	bar(
-		maxCount,
-		2, // fooName
-		3, // other
+		maxCount, // maxCount
+		2,        // fooName
+		3,        // other
 	)
 	bar(
-		getMaxCount(),
-		getFooName(),
-		3, // other
+		getMaxCount(), // maxCount
+		getFooName(),  // fooName
+		3,             // other
 	)
 	bar(
-		1, // maxCount
-		"fooName",
-		3, // other
+		1,         // maxCount
+		"fooName", // fooName
+		3,         // other
 	)
 }
 `,
@@ -308,6 +308,61 @@ func main() {
 	}
 }
 
+func TestProcessFileArgsInValue(t *testing.T) {
+	old := enableArgsInValue
+	enableArgsInValue = true
+	t.Cleanup(func() {
+		enableArgsInValue = old
+	})
+
+	got, changed := processInline(t, `package main
+
+func bar(maxCount, fooName, other int) {}
+
+func getMaxCount() int { return 1 }
+
+func getFooName() int { return 2 }
+
+func main() {
+	bar(maxCount, 2, 3)
+	bar(getMaxCount(), getFooName(), 3)
+	bar(1, "fooName", 3)
+}
+`)
+	if !changed {
+		t.Fatal("expected source to change")
+	}
+	want := `package main
+
+func bar(maxCount, fooName, other int) {}
+
+func getMaxCount() int { return 1 }
+
+func getFooName() int { return 2 }
+
+func main() {
+	bar(
+		maxCount,
+		2, // fooName
+		3, // other
+	)
+	bar(
+		getMaxCount(),
+		getFooName(),
+		3, // other
+	)
+	bar(
+		1, // maxCount
+		"fooName",
+		3, // other
+	)
+}
+`
+	if got != want {
+		t.Errorf("unexpected output:\n--- got ---\n%s--- want ---\n%s", got, want)
+	}
+}
+
 func TestProcessFileIgnoredArgNames(t *testing.T) {
 	resetIgnoredArgNames(t)
 	ignoredArgNames["ctx"] = true
@@ -361,6 +416,11 @@ func main() {
 
 func TestProcessFileUnchanged(t *testing.T) {
 	t.Run("all args contain param names", func(t *testing.T) {
+		old := enableArgsInValue
+		enableArgsInValue = true
+		t.Cleanup(func() {
+			enableArgsInValue = old
+		})
 		src := `package main
 
 func bar(maxCount, fooName, other int) {}

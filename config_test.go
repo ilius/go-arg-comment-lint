@@ -15,6 +15,24 @@ func resetIgnoredArgNames(t *testing.T) {
 	})
 }
 
+func resetEnabledFuncs(t *testing.T) {
+	t.Helper()
+	old := enabledFuncs
+	enabledFuncs = map[string]bool{}
+	t.Cleanup(func() {
+		enabledFuncs = old
+	})
+}
+
+func resetEnableArgsInValue(t *testing.T) {
+	t.Helper()
+	old := enableArgsInValue
+	enableArgsInValue = false
+	t.Cleanup(func() {
+		enableArgsInValue = old
+	})
+}
+
 func TestLoadIgnoredArgNames(t *testing.T) {
 	t.Run("all aliases", func(t *testing.T) {
 		resetIgnoredArgNames(t)
@@ -102,6 +120,36 @@ ignore-args = ["parent"]
 		t.Chdir(dir)
 		if err := loadIgnoredArgNames(); err == nil {
 			t.Fatal("expected error for invalid TOML")
+		}
+	})
+
+	t.Run("enable args in value", func(t *testing.T) {
+		resetIgnoredArgNames(t)
+		resetEnableArgsInValue(t)
+		resetEnabledFuncs(t)
+		dir := t.TempDir()
+		if err := os.WriteFile(
+			filepath.Join(dir, "pyproject.toml"),
+			[]byte(`[tool.go-arg-comment-lint]
+enable-args-in-value = true
+enable-funcs = ["strings.SplitN", ""]
+`),
+			0o644,
+		); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(dir)
+		if err := loadIgnoredArgNames(); err != nil {
+			t.Fatal(err)
+		}
+		if !enableArgsInValue {
+			t.Error("expected enableArgsInValue to be true")
+		}
+		if !enabledFuncs["strings.SplitN"] {
+			t.Errorf("expected strings.SplitN to be enabled, got %v", enabledFuncs)
+		}
+		if len(enabledFuncs) != 1 {
+			t.Errorf("expected 1 enabled func, got %v", enabledFuncs)
 		}
 	})
 }

@@ -21,6 +21,7 @@ With no arguments, it processes the package in the current directory.
 Flags:
 
 - `-w` write changes back to the source files instead of printing to stdout.
+- `-enable-args-in-value` skip adding a comment when the argument's source text already contains the parameter name (disabled by default).
 
 Without `-w`, the resulting source is printed to stdout, following `gofmt` convention.
 
@@ -75,9 +76,15 @@ in the current directory and its parents):
 ```toml
 [tool.go-arg-comment-lint]
 ignore-args = ["ctx", "opts"]
+enable-args-in-value = true
+enable-funcs = ["strings.SplitN", "os.WriteFile"]
 ```
 
 `skip-args` is accepted as an alias for `ignore-args`.
+
+`enable-args-in-value` enables skipping the comment when an argument's source text contains the parameter name. It is disabled by default and can also be enabled with the `-enable-args-in-value` flag.
+
+`enable-funcs` lists standard-library functions from the exclusion list below that should be processed instead of skipped. Use the same names as shown in the list, such as `strings.SplitN` or `os/exec.Command`.
 
 ## Exclusions
 
@@ -92,7 +99,7 @@ Calls to standard-library variadic functions (`...`) are left unchanged, includi
 
 The complete explicit list is maintained in `skippedFuncs` in `main.go`.
 
-The following standard-library functions are also left unchanged:
+The following standard-library functions are also left unchanged unless listed in `enable-funcs`:
 
 - `strings.SplitN`
 - `strings.ReplaceAll`
