@@ -96,6 +96,9 @@ func rewriteCall(call *dst.CallExpr, names, argTexts []string) {
 		if ignoredArgNames[name] {
 			continue
 		}
+		if !enableFuncValues && isFuncValue(call.Args[i]) {
+			continue
+		}
 		if i < len(argTexts) && strings.EqualFold(argTexts[i], name) {
 			continue
 		}
@@ -124,6 +127,18 @@ func rewriteCall(call *dst.CallExpr, names, argTexts []string) {
 			addArgComment(decs, names[i])
 		}
 	}
+}
+
+func isFuncValue(expr dst.Expr) bool {
+	for {
+		paren, ok := expr.(*dst.ParenExpr)
+		if !ok {
+			break
+		}
+		expr = paren.X
+	}
+	_, ok := expr.(*dst.FuncLit)
+	return ok
 }
 
 func hasArgName(decs *dst.NodeDecs, name string) bool {

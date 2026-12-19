@@ -11,6 +11,8 @@ var ignoredArgNames = map[string]bool{}
 
 var enableArgsInValue = true
 
+var enableFuncValues = false
+
 var enabledFuncs = map[string]bool{}
 
 type pyprojectConfig struct {
@@ -32,6 +34,19 @@ type pyprojectConfig struct {
 			EnableArgInValue2     bool `toml:"enable_arg_in_value"`
 			ArgInValue            bool `toml:"arg-in-value"`
 			ArgInValue2           bool `toml:"arg_in_value"`
+
+			EnableFuncValues      bool `toml:"enable-func-values"`
+			EnableFuncValues2     bool `toml:"enable_func_values"`
+			EnableFuncValue       bool `toml:"enable-func-value"`
+			EnableFuncValue2      bool `toml:"enable_func_value"`
+			EnableInlineFuncs     bool `toml:"enable-inline-funcs"`
+			EnableInlineFuncs2    bool `toml:"enable_inline_funcs"`
+			EnableInlineFuncVals  bool `toml:"enable-inline-func-values"`
+			EnableInlineFuncVals2 bool `toml:"enable_inline_func_values"`
+			EnableFuncLiterals    bool `toml:"enable-func-literals"`
+			EnableFuncLiterals2   bool `toml:"enable_func_literals"`
+			EnableFuncLit         bool `toml:"enable-func-lit"`
+			EnableFuncLit2        bool `toml:"enable_func_lit"`
 
 			EnableFuncs         []string `toml:"enable-funcs"`
 			EnableFuncs2        []string `toml:"enable_funcs"`
@@ -72,6 +87,14 @@ func loadIgnoredArgNames() error {
 				c.EnableArgInValue || c.EnableArgInValue2 ||
 				c.ArgInValue || c.ArgInValue2 {
 				enableArgsInValue = true
+			}
+			if c.EnableFuncValues || c.EnableFuncValues2 ||
+				c.EnableFuncValue || c.EnableFuncValue2 ||
+				c.EnableInlineFuncs || c.EnableInlineFuncs2 ||
+				c.EnableInlineFuncVals || c.EnableInlineFuncVals2 ||
+				c.EnableFuncLiterals || c.EnableFuncLiterals2 ||
+				c.EnableFuncLit || c.EnableFuncLit2 {
+				enableFuncValues = true
 			}
 			for _, funcs := range [][]string{
 				c.EnableFuncs, c.EnableFuncs2,

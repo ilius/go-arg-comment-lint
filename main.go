@@ -35,6 +35,41 @@ func main() {
 		true,
 		"alias for -enable-args-in-value",
 	)
+	enableFuncValuesFlag := flag.Bool(
+		"enable-func-values",
+		false,
+		"add comments to inline function literal arguments",
+	)
+	flag.BoolVar(
+		enableFuncValuesFlag,
+		"enable-func-value",
+		false,
+		"alias for -enable-func-values",
+	)
+	flag.BoolVar(
+		enableFuncValuesFlag,
+		"enable-inline-funcs",
+		false,
+		"alias for -enable-func-values",
+	)
+	flag.BoolVar(
+		enableFuncValuesFlag,
+		"enable-inline-func-values",
+		false,
+		"alias for -enable-func-values",
+	)
+	flag.BoolVar(
+		enableFuncValuesFlag,
+		"enable-func-literals",
+		false,
+		"alias for -enable-func-values",
+	)
+	flag.BoolVar(
+		enableFuncValuesFlag,
+		"enable-func-lit",
+		false,
+		"alias for -enable-func-values",
+	)
 	flag.Usage = func() {
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags] [file.go | package | dir]...\n", os.Args[0])
 		flag.PrintDefaults()
@@ -47,6 +82,9 @@ func main() {
 	}
 	if !*enableArgsInValueFlag {
 		enableArgsInValue = false
+	}
+	if *enableFuncValuesFlag {
+		enableFuncValues = true
 	}
 
 	args := flag.Args()

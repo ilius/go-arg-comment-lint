@@ -22,6 +22,7 @@ Flags:
 
 - `-w` write changes back to the source files instead of printing to stdout.
 - `-enable-args-in-value` skip adding a comment when the argument's source text already contains the parameter name (enabled by default; pass `-enable-args-in-value=false` to disable).
+- `-enable-func-values` add comments to inline function literal arguments (skipped by default).
 
 Without `-w`, the resulting source is printed to stdout, following `gofmt` convention.
 
@@ -77,12 +78,15 @@ in the current directory and its parents):
 [tool.go-arg-comment-lint]
 ignore-args = ["ctx", "opts"]
 enable-args-in-value = true
+enable-func-values = false
 enable-funcs = ["strings.SplitN", "os.WriteFile"]
 ```
 
 `skip-args` is accepted as an alias for `ignore-args`.
 
 `enable-args-in-value` enables skipping the comment when an argument's source text contains the parameter name. It is enabled by default and can be disabled with the `-enable-args-in-value=false` flag.
+
+Inline function literals passed as arguments (`func(...) ... {...}`) are skipped when adding comments by default. Set `enable-func-values = true` or pass `-enable-func-values` to add comments to them.
 
 `enable-funcs` lists standard-library functions from the exclusion list below that should be processed instead of skipped. Use the same names as shown in the list, such as `strings.SplitN` or `os/exec.Command`.
 

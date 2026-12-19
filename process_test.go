@@ -471,3 +471,64 @@ func TestProcessFileMissingPackage(t *testing.T) {
 		t.Errorf("unexpected source returned: %q", out)
 	}
 }
+
+func TestProcessFileInlineFuncValues(t *testing.T) {
+	src := `package main
+
+func foo(callback func(int), alpha, beta int) {}
+
+func main() {
+	foo(
+		func(x int) {},
+		2,
+		3,
+	)
+}
+`
+	old := enableFuncValues
+	enableFuncValues = false
+	t.Cleanup(func() {
+		enableFuncValues = old
+	})
+
+	got, changed := processInline(t, src)
+	if !changed {
+		t.Fatal("expected source to change")
+	}
+	want := `package main
+
+func foo(callback func(int), alpha, beta int) {}
+
+func main() {
+	foo(
+		func(x int) {},
+		2, // alpha
+		3, // beta
+	)
+}
+`
+	if got != want {
+		t.Errorf("unexpected output:\n--- got ---\n%s--- want ---\n%s", got, want)
+	}
+
+	enableFuncValues = true
+	got, changed = processInline(t, src)
+	if !changed {
+		t.Fatal("expected source to change")
+	}
+	want = `package main
+
+func foo(callback func(int), alpha, beta int) {}
+
+func main() {
+	foo(
+		func(x int) {}, // callback
+		2,              // alpha
+		3,              // beta
+	)
+}
+`
+	if got != want {
+		t.Errorf("unexpected output with enableFuncValues:\n--- got ---\n%s--- want ---\n%s", got, want)
+	}
+}
