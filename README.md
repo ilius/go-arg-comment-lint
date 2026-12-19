@@ -88,7 +88,7 @@ enable-funcs = ["strings.SplitN", "os.WriteFile"]
 
 Inline function literals passed as arguments (`func(...) ... {...}`) are skipped when adding comments by default. Set `enable-func-values = true` or pass `-enable-func-values` to add comments to them.
 
-`enable-funcs` lists standard-library functions from the exclusion list below that should be processed instead of skipped. Use the same names as shown in the list, such as `strings.SplitN` or `os/exec.Command`.
+`enable-funcs` lists functions from the exclusion list below that should be processed instead of skipped. This applies to every function in the exclusion list, including both variadic and non-variadic functions. Use the same names as shown in the list, such as `strings.SplitN` or `os/exec.Command`.
 
 ## Exclusions
 
@@ -101,9 +101,9 @@ Calls to standard-library variadic functions (`...`) are left unchanged, includi
 - `fmt.Print`, `fmt.Printf`, `fmt.Println`, `fmt.Sprint`, `fmt.Sprintf`, `fmt.Sprintln`, `fmt.Fprint`, `fmt.Fprintf`, `fmt.Fprintln`, `fmt.Scan`, `fmt.Scanf`, `fmt.Scanln`, `fmt.Fscan`, `fmt.Fscanf`, `fmt.Fscanln`, `fmt.Sscan`, `fmt.Sscanf`, `fmt.Sscanln`, `fmt.Append`, `fmt.Appendf`, `fmt.Appendln`, `fmt.Errorf`
 - other stdlib variadic functions such as `errors.Join`, `slices.Concat`, `path.Join`, `os/exec.Command`, `os/exec.CommandContext`
 
-The complete explicit list is maintained in `skippedFuncs` in `main.go`.
+The complete explicit list is maintained in `skippedFuncs` in `skip.go`.
 
-The following standard-library functions are also left unchanged unless listed in `enable-funcs`:
+Non-variadic functions are also skipped by the explicit list, for example:
 
 - `strings.SplitN`
 - `strings.ReplaceAll`
@@ -111,5 +111,7 @@ The following standard-library functions are also left unchanged unless listed i
 - `strconv.ParseInt`
 - `strconv.FormatFloat`
 - `os.WriteFile`
+
+All of these can be re-enabled with `enable-funcs`.
 
 Nested calls inside an excluded call are still processed when they themselves have 3 or more arguments.
