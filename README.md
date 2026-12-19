@@ -67,6 +67,18 @@ func main() {
 
 Existing comments are preserved. If an argument already has a comment containing the parameter name, no duplicate comment is added. If an existing comment does not contain the parameter name, the name is appended to the comment on the same line.
 
+## Configuration
+
+A list of parameter names to skip can be read from `pyproject.toml` (searched
+in the current directory and its parents):
+
+```toml
+[tool.go-arg-comment-lint]
+ignore-args = ["ctx", "opts"]
+```
+
+`skip-args` is accepted as an alias for `ignore-args`.
+
 ## Exclusions
 
 Calls to the built-in `make` function are left unchanged.

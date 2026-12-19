@@ -14,10 +14,56 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/BurntSushi/toml"
 	"github.com/dave/dst"
 	"github.com/dave/dst/decorator"
 	"golang.org/x/tools/go/packages"
 )
+
+var ignoredArgNames = map[string]bool{}
+
+type pyprojectConfig struct {
+	Tool struct {
+		GoArgCommentLint struct {
+			IgnoreArgs  []string `toml:"ignore-args"`
+			SkipArgs    []string `toml:"skip-args"`
+			IgnoreArgs2 []string `toml:"ignore_args"`
+			SkipArgs2   []string `toml:"skip_args"`
+		} `toml:"go-arg-comment-lint"`
+	} `toml:"tool"`
+}
+
+func loadIgnoredArgNames() error {
+	dir, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	for {
+		path := filepath.Join(dir, "pyproject.toml")
+		if _, err := os.Stat(path); err == nil {
+			var cfg pyprojectConfig
+			if _, err := toml.DecodeFile(path, &cfg); err != nil {
+				return err
+			}
+			c := cfg.Tool.GoArgCommentLint
+			for _, names := range [][]string{c.IgnoreArgs, c.SkipArgs, c.IgnoreArgs2, c.SkipArgs2} {
+				for _, name := range names {
+					if name != "" {
+						ignoredArgNames[name] = true
+					}
+				}
+			}
+			return nil
+		} else if !os.IsNotExist(err) {
+			return err
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return nil
+		}
+		dir = parent
+	}
+}
 
 type loadedFile struct {
 	path    string
@@ -37,6 +83,11 @@ func main() {
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+
+	if err := loadIgnoredArgNames(); err != nil {
+		fmt.Fprintf(os.Stderr, "%s: %v\n", os.Args[0], err)
+		os.Exit(1)
+	}
 
 	args := flag.Args()
 	if len(args) == 0 {
@@ -437,6 +488,9 @@ func rewriteCall(call *dst.CallExpr, names, argTexts []string) {
 			continue
 		}
 		name := names[i]
+		if ignoredArgNames[name] {
+			continue
+		}
 		if i < len(argTexts) && strings.Contains(strings.ToLower(argTexts[i]), strings.ToLower(name)) {
 			continue
 		}
