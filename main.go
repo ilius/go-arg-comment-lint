@@ -27,7 +27,11 @@ type loadedFile struct {
 }
 
 func main() {
-	write := flag.Bool("w", false, "write result back to source file instead of printing to stdout")
+	write := flag.Bool(
+		"w",   // name
+		false, // value
+		"write result back to source file instead of printing to stdout", // usage
+	)
 	flag.Usage = func() {
 		fmt.Fprintf(flag.CommandLine.Output(), "Usage: %s [flags] [file.go | package | dir]...\n", os.Args[0])
 		flag.PrintDefaults()
@@ -59,7 +63,11 @@ func main() {
 			if fi, err := os.Stat(lf.path); err == nil {
 				mode = fi.Mode().Perm()
 			}
-			if err := os.WriteFile(lf.path, out, mode); err != nil {
+			if err := os.WriteFile(
+				lf.path, // name
+				out,     // data
+				mode,    // perm
+			); err != nil {
 				fmt.Fprintf(os.Stderr, "%s: %v\n", lf.path, err)
 				os.Exit(1)
 			}
@@ -239,7 +247,11 @@ func processFile(lf *loadedFile) ([]byte, bool, error) {
 		}
 		var names, argTexts []string
 		if matched {
-			names = argNames(lf.info, astCalls[i], len(call.Args))
+			names = argNames(
+				lf.info,
+				astCalls[i],
+				len(call.Args), // nargs
+			)
 			argTexts = argSources(astCalls[i], lf.fset, src)
 			reassociateComments(call, astCalls[i], lf.fset, src, comments)
 		}
@@ -289,7 +301,11 @@ func isStdlib(path string) bool {
 	if v, ok := stdlibCache[path]; ok {
 		return v
 	}
-	pkg, err := build.Default.Import(path, "", build.FindOnly)
+	pkg, err := build.Default.Import(
+		path,
+		"",             // srcDir
+		build.FindOnly, // mode
+	)
 	is := err == nil && pkg.Goroot
 	stdlibCache[path] = is
 	return is
@@ -355,7 +371,11 @@ func reassociateComments(call *dst.CallExpr, astCall *ast.CallExpr, fset *token.
 		if prevEnd < 0 || currStart < 0 || prevEnd > len(src) || currStart > len(src) || prevEnd > currStart {
 			continue
 		}
-		comma := findComma(src, prevEnd, currStart)
+		comma := findComma(
+			src,
+			prevEnd,   // start
+			currStart, // end
+		)
 		if comma < 0 {
 			continue
 		}
