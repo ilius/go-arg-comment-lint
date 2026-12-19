@@ -96,6 +96,9 @@ func rewriteCall(call *dst.CallExpr, names, argTexts []string) {
 		if ignoredArgNames[name] {
 			continue
 		}
+		if i < len(argTexts) && strings.EqualFold(argTexts[i], name) {
+			continue
+		}
 		if enableArgsInValue && i < len(argTexts) &&
 			strings.Contains(strings.ToLower(argTexts[i]), strings.ToLower(name)) {
 			continue

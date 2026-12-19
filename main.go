@@ -14,25 +14,25 @@ func main() {
 	)
 	enableArgsInValueFlag := flag.Bool(
 		"enable-args-in-value",
-		false,
+		true,
 		"skip adding a comment when the argument's source text already contains the parameter name",
 	)
 	flag.BoolVar(
 		enableArgsInValueFlag,
 		"skip-args-in-value",
-		false,
+		true,
 		"alias for -enable-args-in-value",
 	)
 	flag.BoolVar(
 		enableArgsInValueFlag,
 		"args-in-value",
-		false,
+		true,
 		"alias for -enable-args-in-value",
 	)
 	flag.BoolVar(
 		enableArgsInValueFlag,
 		"arg-in-value",
-		false,
+		true,
 		"alias for -enable-args-in-value",
 	)
 	flag.Usage = func() {
@@ -45,8 +45,8 @@ func main() {
 		fmt.Fprintf(os.Stderr, "%s: %v\n", os.Args[0], err)
 		os.Exit(1)
 	}
-	if *enableArgsInValueFlag {
-		enableArgsInValue = true
+	if !*enableArgsInValueFlag {
+		enableArgsInValue = false
 	}
 
 	args := flag.Args()

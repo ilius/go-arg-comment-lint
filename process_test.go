@@ -151,19 +151,19 @@ func getFooName() int { return 2 }
 
 func main() {
 	bar(
-		maxCount, // maxCount
-		2,        // fooName
-		3,        // other
+		maxCount,
+		2, // fooName
+		3, // other
 	)
 	bar(
-		getMaxCount(), // maxCount
-		getFooName(),  // fooName
-		3,             // other
+		getMaxCount(),
+		getFooName(),
+		3, // other
 	)
 	bar(
-		1,         // maxCount
-		"fooName", // fooName
-		3,         // other
+		1, // maxCount
+		"fooName",
+		3, // other
 	)
 }
 `,

@@ -9,7 +9,7 @@ import (
 
 var ignoredArgNames = map[string]bool{}
 
-var enableArgsInValue bool
+var enableArgsInValue = true
 
 var enabledFuncs = map[string]bool{}
 
