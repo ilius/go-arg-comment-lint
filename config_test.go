@@ -38,9 +38,8 @@ func TestLoadIgnoredArgNames(t *testing.T) {
 		resetIgnoredArgNames(t)
 		dir := t.TempDir()
 		if err := os.WriteFile(
-			filepath.Join(dir, "pyproject.toml"),
-			[]byte(`[tool.go-arg-comment-lint]
-ignore-args = ["ctx", ""]
+			filepath.Join(dir, ".arg-comment-lint.toml"),
+			[]byte(`ignore-args = ["ctx", ""]
 skip-args = ["opts"]
 ignore_args = ["cfg"]
 skip_args = ["logger"]
@@ -67,9 +66,8 @@ skip_args = ["logger"]
 		resetIgnoredArgNames(t)
 		root := t.TempDir()
 		if err := os.WriteFile(
-			filepath.Join(root, "pyproject.toml"),
-			[]byte(`[tool.go-arg-comment-lint]
-ignore-args = ["parent"]
+			filepath.Join(root, ".arg-comment-lint.toml"),
+			[]byte(`ignore-args = ["parent"]
 `),
 			0o644,
 		); err != nil {
@@ -88,11 +86,11 @@ ignore-args = ["parent"]
 		}
 	})
 
-	t.Run("no section", func(t *testing.T) {
+	t.Run("unrelated keys", func(t *testing.T) {
 		resetIgnoredArgNames(t)
 		dir := t.TempDir()
 		if err := os.WriteFile(
-			filepath.Join(dir, "pyproject.toml"),
+			filepath.Join(dir, ".arg-comment-lint.toml"),
 			[]byte("[project]\nname = \"test\"\n"),
 			0o644,
 		); err != nil {
@@ -111,8 +109,8 @@ ignore-args = ["parent"]
 		resetIgnoredArgNames(t)
 		dir := t.TempDir()
 		if err := os.WriteFile(
-			filepath.Join(dir, "pyproject.toml"),
-			[]byte("[tool.go-arg-comment-lint\nignore-args = [\"ctx\"]\n"),
+			filepath.Join(dir, ".arg-comment-lint.toml"),
+			[]byte("[\nignore-args = [\"ctx\"]\n"),
 			0o644,
 		); err != nil {
 			t.Fatal(err)
@@ -129,9 +127,8 @@ ignore-args = ["parent"]
 		resetEnabledFuncs(t)
 		dir := t.TempDir()
 		if err := os.WriteFile(
-			filepath.Join(dir, "pyproject.toml"),
-			[]byte(`[tool.go-arg-comment-lint]
-enable-args-in-value = true
+			filepath.Join(dir, ".arg-comment-lint.toml"),
+			[]byte(`enable-args-in-value = true
 enable-funcs = ["strings.SplitN", ""]
 `),
 			0o644,

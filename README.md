@@ -71,11 +71,10 @@ Existing comments are preserved. If an argument already has a comment containing
 
 ## Configuration
 
-A list of parameter names to skip can be read from `pyproject.toml` (searched
+A list of parameter names to skip can be read from `.arg-comment-lint.toml` (searched
 in the current directory and its parents):
 
 ```toml
-[tool.go-arg-comment-lint]
 ignore-args = ["ctx", "opts"]
 enable-args-in-value = true
 enable-func-values = false
