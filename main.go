@@ -271,6 +271,9 @@ func shouldSkipCall(info *types.Info, call *ast.CallExpr) bool {
 	default:
 		return false
 	}
+	if builtin, ok := obj.(*types.Builtin); ok {
+		return builtin.Name() == "make"
+	}
 	fn, ok := obj.(*types.Func)
 	if !ok || fn.Pkg() == nil {
 		return false

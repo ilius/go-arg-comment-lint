@@ -69,6 +69,8 @@ Existing comments are preserved. If an argument already has a comment containing
 
 ## Exclusions
 
+Calls to the built-in `make` function are left unchanged.
+
 Calls to standard-library variadic functions (`...`) are left unchanged, including logging, printing, formatting, scanning, and similar APIs such as:
 
 - `log/slog.Debug`, `Info`, `Warn`, `Error` and other variadic stdlib functions
